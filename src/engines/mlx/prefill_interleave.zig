@@ -121,8 +121,10 @@ pub const DEFAULT_DECODE_SHARE = flags.DEFAULT_DECODE_SHARE;
 pub const parseDecodeShare = flags.parseDecodeShare;
 pub const resolveDecodeShare = flags.resolveDecodeShare;
 
-/// Prefill width while a decode share is live and someone decodes.
-pub const DECODE_SHARE_PREFILL_CHUNK: u32 = 1024;
+/// Prefill width while a decode share is live and someone decodes: the company width. The share
+/// sets the decoders' time, so a narrower chunk only adds per-chunk weight reads (a MoE pays its
+/// routed experts each chunk).
+pub const DECODE_SHARE_PREFILL_CHUNK: u32 = COMPANY_PREFILL_CHUNK;
 
 /// An echo prefill ranks every row against the whole vocab: the top-k sort peaks at five
 /// [chunk, vocab] 4-byte arrays (1.25 GiB at 256 rows of Gemma's 262k vocab), beside the
@@ -1055,8 +1057,8 @@ test "promptLogprobsWidthCap: an echo prefill narrows to its cap, 0 (uncapped) i
     try testing.expectEqual(@as(u32, 128), promptLogprobsWidthCap(true, 128));
 }
 
-test "decode share: a live share caps the width only while someone decodes" {
-    const w = DECODE_SHARE_PREFILL_CHUNK;
+test "decode share: a live share caps the width at the company width only while someone decodes" {
+    const w = COMPANY_PREFILL_CHUNK;
     try testing.expectEqual(@as(u32, 0), decodeShareAdmissionCap(0, 0.5));
     try testing.expectEqual(@as(u32, 0), decodeShareAdmissionCap(2, 0));
     try testing.expectEqual(w, decodeShareAdmissionCap(1, 0.5));
